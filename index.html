@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyFlow</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial;background:#10111b;color:#f5f5fa;min-height:100vh}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:230px;background:#171825;padding:28px 18px;border-right:1px solid #303044}
+.logo{font-size:25px;font-weight:bold;margin-bottom:40px}
+.logo span{color:#a38bff}
+.nav button{display:block;width:100%;padding:14px;margin-bottom:9px;text-align:left;background:transparent;color:#aaaabd;border:0;border-radius:9px;cursor:pointer;font-size:15px}
+.nav button:hover,.nav button.active{background:#29243f;color:#ad98ff}
+main{flex:1;padding:35px;max-width:1250px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+header h1{font-size:28px;margin-bottom:8px}
+.muted{color:#9292a8;font-size:14px}
+.profile{background:#25263a;padding:12px 18px;border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:25px}
+.card{background:#1b1c2b;padding:23px;border:1px solid #303044;border-radius:15px}
+.card p{color:#9999ad;margin-bottom:13px}
+.card h2{font-size:30px}
+.purple{color:#a38bff}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:25px 0 18px}
+.add-btn{background:#9076f5;color:white;border:0;padding:12px 17px;border-radius:9px;cursor:pointer;font-weight:bold}
+.task-list{display:grid;gap:12px}
+.task{display:flex;align-items:center;gap:14px;padding:18px;background:#1b1c2b;border:1px solid #303044;border-radius:12px}
+.task input{width:18px;height:18px;accent-color:#997fff;cursor:pointer}
+.task-info{flex:1}
+.task-info h3{font-size:15px;margin-bottom:7px}
+.task-info small{color:#9292a8}
+.completed h3{text-decoration:line-through;opacity:.5}
+.delete-btn{background:#38232d;color:#ff879d;border:0;border-radius:7px;padding:9px;cursor:pointer}
+.progress-bar{background:#303044;height:9px;border-radius:10px;overflow:hidden;margin-top:15px}
+.progress-fill{height:100%;background:#a38bff;width:0%;transition:width .3s}
+.empty{color:#9292a8;padding:25px;text-align:center;background:#1b1c2b;border-radius:12px}
+.modal{position:fixed;inset:0;background:#000a;display:none;justify-content:center;align-items:center;padding:15px}
+.modal-box{background:#202132;border:1px solid #39394f;padding:25px;border-radius:15px;width:100%;max-width:400px}
+.modal-box h2{margin-bottom:20px}
+.modal-box input,.modal-box select{display:block;width:100%;padding:13px;margin-bottom:13px;background:#151624;color:white;border:1px solid #3b3b50;border-radius:8px}
+.modal-actions{display:flex;gap:10px;margin-top:10px}
+.cancel-btn{background:#39394c;color:white;border:0;padding:12px;border-radius:8px;cursor:pointer}
+.filter{background:#25263a;color:white;border:1px solid #38394e;padding:10px;border-radius:8px}
+@media(max-width:750px){
+.layout{display:block}.sidebar{width:100%;padding:15px}
+.logo{margin-bottom:12px}.nav{display:flex;gap:5px;overflow-x:auto}
+.nav button{width:auto;white-space:nowrap;margin:0;padding:10px}
+main{padding:20px 15px}.stats{grid-template-columns:1fr}
+header h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+<div class="logo">Study<span>Flow.</span></div>
+<nav class="nav">
+<button class="active" onclick="showPage('dashboard',this)">⌂ Dashboard</button>
+<button onclick="showPage('tasks',this)">☑ My Tasks</button>
+<button onclick="showPage('subjects',this)">▤ Subjects</button>
+</nav>
+</aside>
+<main>
+<header>
+<div><h1 id="pageTitle">Dashboard</h1><p class="muted">Welcome back! Let's get things done.</p></div>
+<div class="profile">🎓 Student</div>
+</header>
+<section class="stats">
+<div class="card"><p>Total Tasks</p><h2 id="totalTasks">0</h2></div>
+<div class="card"><p>Completed</p><h2 class="purple" id="completedTasks">0</h2></div>
+<div class="card"><p>Pending</p><h2 id="pendingTasks">0</h2></div>
+</section>
+<section class="card" id="progressCard">
+<div class="section-title"><h3>Overall Progress</h3><strong class="purple" id="progressText">0%</strong></div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+</section>
+<div class="section-title">
+<h2 id="listTitle">Your Tasks</h2>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<select class="filter" id="filter" onchange="render()">
+<option value="all">All tasks</option><option value="pending">Pending</option><option value="completed">Completed</option>
+</select>
+<button class="add-btn" id="addButton" onclick="openModal()">+ Add Task</button>
+</div>
+</div>
+<section class="task-list" id="taskList"></section>
+<section id="subjectSection" style="display:none">
+<div class="card"><h3>Your Subjects</h3><div id="subjectList" style="margin-top:20px"></div></div>
+</section>
+</main>
+</div>
+<div class="modal" id="modal">
+<div class="modal-box">
+<h2>Add a new task</h2>
+<input id="taskName" placeholder="Task name">
+<select id="taskSubject">
+<option>Mathematics</option><option>Science</option><option>English</option><option>Social Science</option><option>Hindi</option><option>Computer</option><option>Other</option>
+</select>
+<input id="taskDate" type="date">
+<div class="modal-actions">
+<button class="add-btn" onclick="addTask()">Save Task</button>
+<button class="cancel-btn" onclick="closeModal()">Cancel</button>
+</div>
+</div>
+</div>
+<script>
+let tasks=JSON.parse(localStorage.getItem("studyflow_tasks"))||[];
+function save(){localStorage.setItem("studyflow_tasks",JSON.stringify(tasks))}
+function openModal(){document.getElementById("modal").style.display="flex"}
+function closeModal(){document.getElementById("modal").style.display="none"}
+function addTask(){
+const name=document.getElementById("taskName").value.trim();
+const subject=document.getElementById("taskSubject").value;
+const date=document.getElementById("taskDate").value;
+if(!name){alert("Please enter a task name!");return}
+tasks.push({id:Date.now(),name,subject,date,completed:false});
+save();render();closeModal();
+document.getElementById("taskName").value="";
+document.getElementById("taskDate").value="";
+}
+function toggleTask(id){
+tasks=tasks.map(t=>t.id===id?{...t,completed:!t.completed}:t);
+save();render();
+}
+function deleteTask(id){
+if(!confirm("Delete this task?"))return;
+tasks=tasks.filter(t=>t.id!==id);save();render();
+}
+function render(){
+const list=document.getElementById("taskList");
+const filter=document.getElementById("filter").value;
+const completed=tasks.filter(t=>t.completed).length;
+const pending=tasks.length-completed;
+document.getElementById("totalTasks").textContent=tasks.length;
+document.getElementById("completedTasks").textContent=completed;
+document.getElementById("pendingTasks").textContent=pending;
+const progress=tasks.length?Math.round(completed/tasks.length*100):0;
+document.getElementById("progressText").textContent=progress+"%";
+document.getElementById("progressFill").style.width=progress+"%";
+let filtered=tasks.filter(t=>filter==="completed"?t.completed:filter==="pending"?!t.completed:true);
+filtered.sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"));
+list.innerHTML="";
+if(!filtered.length){list.innerHTML='<div class="empty">No tasks here yet. Add your first task!</div>';return}
+filtered.forEach(task=>{
+const div=document.createElement("div");
+div.className="task"+(task.completed?" completed":"");
+const checkbox=document.createElement("input");
+checkbox.type="checkbox";checkbox.checked=task.completed;
+checkbox.addEventListener("change",()=>toggleTask(task.id));
+const info=document.createElement("div");info.className="task-info";
+const title=document.createElement("h3");title.textContent=task.name;
+const details=document.createElement("small");
+details.textContent=task.subject+" • "+(task.date||"No deadline");
+info.append(title,details);
+const del=document.createElement("button");del.className="delete-btn";del.textContent="Delete";
+del.addEventListener("click",()=>deleteTask(task.id));
+div.append(checkbox,info,del);list.appendChild(div);
+});
+}
+function showPage(page,button){
+document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+document.getElementById("pageTitle").textContent=page==="dashboard"?"Dashboard":page==="tasks"?"My Tasks":"Subjects";
+const subjects=page==="subjects";
+document.getElementById("subjectSection").style.display=subjects?"block":"none";
+document.getElementById("taskList").style.display=subjects?"none":"grid";
+document.getElementById("listTitle").style.display=subjects?"none":"block";
+document.getElementById("filter").style.display=subjects?"none":"block";
+document.getElementById("addButton").style.display=subjects?"none":"block";
+document.querySelector(".stats").style.display=subjects?"none":"grid";
+document.getElementById("progressCard").style.display=subjects?"none":"block";
+if(subjects){
+const names=["Mathematics","Science","English","Social Science","Hindi","Computer"];
+const container=document.getElementById("subjectList");
+container.innerHTML="";
+names.forEach(s=>{
+const count=tasks.filter(t=>t.subject===s).length;
+const item=document.createElement("p");
+item.style.padding="12px 0";
+item.style.borderBottom="1px solid #303044";
+item.textContent=s+" — "+count+" tasks";
+container.appendChild(item);
+});
+}
+if(page==="dashboard")document.getElementById("filter").value="all";
+render();
+}
+render();
+</script>
+</body>
+</html>
